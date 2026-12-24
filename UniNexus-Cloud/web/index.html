@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#2F5D46" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Chronos" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./styles.css?v=2.4.0" />
+  <title>UniNexus × Chronos v2.4</title>
+</head>
+<body>
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Entry / Login Screen -->
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-shell">
+      <div class="brand-hero">
+        <div>
+          <span class="badge">UniNexus × Chronos v2.4</span>
+          <h1>平鎮高中<br />智慧校園中樞</h1>
+          <p>整合雙地點天氣、早晚智慧通勤與 4 站牌回家規劃、週課表、作業考試、校務出缺勤與 178 頁學生手冊全文檢索。</p>
+          <div class="hero-highlights">
+            <div>✓ 雙端同步（Android ＋ Cloudflare D1 ＋ 小米手錶）</div>
+            <div>✓ 公假抽離嚴格排除於缺曠扣考預警之外</div>
+            <div>✓ 家長 6 位數配對碼採用 POST 一次性兌換，防 LINE 預覽爬蟲</div>
+          </div>
+        </div>
+        <div class="small" style="opacity:0.75;margin-top:24px;">Chronos Paper Design · #F9F8F4 / #2F5D46</div>
+      </div>
+
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button id="tabDesktopAuth" class="auth-tab active" type="button">個人電腦版</button>
+          <button id="tabParentAuth" class="auth-tab" type="button">iPhone 家長唯讀版</button>
+        </div>
+
+        <div class="field">
+          <label for="workerUrlInput">Cloudflare Worker 後端網址</label>
+          <input id="workerUrlInput" class="input" type="url" value="https://uninexus-chronos-api.1060175a.workers.dev" />
+        </div>
+
+        <div id="desktopAuthPane">
+          <div class="field">
+            <label for="syncTokenInput">SYNC_TOKEN（個人管理金鑰）</label>
+            <input id="syncTokenInput" class="input" type="password" placeholder="請輸入您的 SYNC_TOKEN" />
+          </div>
+          <button id="btnDesktopLogin" class="btn" style="width:100%;" type="button">進入個人電腦版</button>
+          <button id="btnOfflineDemo" class="btn secondary" style="width:100%;margin-top:10px;" type="button">離線瀏覽校務手冊與本地資料</button>
+          <p class="muted small" style="margin-top:12px;">金鑰僅保存於您本機瀏覽器 <code>localStorage</code>，絕不會寫死於程式碼或上傳第三方。</p>
+        </div>
+
+        <div id="parentAuthPane" class="hidden">
+          <div class="field">
+            <label for="pairCodeInput">6 位數一次性配對碼</label>
+            <input id="pairCodeInput" class="input" type="text" inputmode="numeric" maxlength="6" placeholder="例如 482910" style="letter-spacing:4px;font-size:18px;text-align:center;" />
+          </div>
+          <button id="btnParentLogin" class="btn" style="width:100%;" type="button">以唯讀模式配對進入</button>
+          <p class="muted small" style="margin-top:12px;">家長配對碼透過 <code>POST</code> 兌換，避免 LINE／iMessage 預覽爬蟲誤用，效期 10 分鐘、成功後自動核發 30 天唯讀憑證。</p>
+        </div>
+        <p id="authError" class="small" style="color:var(--warn-text);margin-top:10px;"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="appShell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-dot">C</div>
+        <div>
+          <strong>Chronos v2.3</strong>
+          <span id="sidebarRoleLabel">個人電腦版</span>
+        </div>
+      </div>
+      <nav class="nav-list" id="desktopNavList"></nav>
+      <div class="nav-footer">
+        <button id="btnSidebarSync" class="btn sm" type="button">⟳ 立即同步雲端</button>
+        <button id="btnLogout" class="btn secondary sm" type="button">切換帳號 / 登出</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div>
+          <h1 id="pageTitle">今日總覽</h1>
+          <div class="subtitle" id="pageSubtitle">平鎮高中智慧校園儀表板</div>
+        </div>
+        <div class="topbar-actions">
+          <span id="modeBadge" class="pill">個人模式</span>
+          <span id="period8Badge" class="pill neutral">第 8 節：關閉</span>
+          <button id="btnTopSync" class="btn secondary sm" type="button">⟳ 同步</button>
+        </div>
+      </header>
+
+      <div id="viewContainer"></div>
+    </main>
+
+    <nav class="mobile-nav" id="mobileNavList"></nav>
+  </div>
+
+  <script src="./app.js?v=2.4.0"></script>
+</body>
+</html>

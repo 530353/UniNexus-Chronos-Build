@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UniNexus 品牌基底色；launcher 使用獨立藍綠漸層背景圖層。 -->
+    <color name="ic_launcher_background">#04103F</color>
+</resources>

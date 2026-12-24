@@ -1,0 +1,22 @@
+name = "uninexus-chronos-api"
+main = "src/index.ts"
+compatibility_date = "2025-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "uninexus-chronos-db"
+database_id = "249a30ca-6482-40ef-a2fc-ba2384bf012c"
+migrations_dir = "migrations"
+
+[vars]
+ALLOWED_ORIGINS = "http://localhost:8788,http://localhost:3000,https://uninexus-chronos-web.pages.dev"
+DEFAULT_CITY = "Taoyuan"
+DEFAULT_TIMEZONE = "Asia/Taipei"
+DEFAULT_BUS_ROUTES = "L217,5035,5032,5039,L218"
+
+# Never hardcode secrets here! Set them via:
+#   wrangler secret put SYNC_TOKEN
+#   wrangler secret put CWA_API_KEY          (optional; falls back to Open-Meteo)
+#   wrangler secret put TDX_CLIENT_ID        (optional; bus proxy)
+#   wrangler secret put TDX_CLIENT_SECRET    (optional; bus proxy)

@@ -1,0 +1,11 @@
+{
+  "name": "UniNexus × Chronos v2.0",
+  "short_name": "Chronos",
+  "description": "平鎮高中智慧課表、雙地點天氣、多路線回家小幫手、午餐與校務整合 PWA",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F9F8F4",
+  "theme_color": "#2F5D46",
+  "orientation": "any",
+  "lang": "zh-Hant"
+}

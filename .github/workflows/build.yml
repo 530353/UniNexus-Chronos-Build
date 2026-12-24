@@ -1,0 +1,76 @@
+name: UniNexus Chronos CI & APK Build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  cloud-test:
+    name: Cloudflare Worker & Web PWA Checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: UniNexus-Cloud/worker
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: UniNexus-Cloud/worker/package-lock.json
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run Worker tests
+        run: npm test
+
+      - name: Run TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Check Web PWA JS syntax
+        run: node --check ../web/app.js && node --check ../web/sw.js
+
+  android-wear-build:
+    name: Android & Wear OS Tests + APK Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Run unit tests and assemble APKs
+        working-directory: UniNexus
+        run: gradle :app:testDebugUnitTest :wear:testDebugUnitTest :app:assembleDebug :wear:assembleDebug --no-daemon
+
+      - name: Verify APK v2 signatures
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          echo "Using apksigner: $APKSIGNER"
+          "$APKSIGNER" verify --verbose UniNexus/app/build/outputs/apk/debug/app-debug.apk
+          "$APKSIGNER" verify --verbose UniNexus/wear/build/outputs/apk/debug/wear-debug.apk
+
+      - name: Upload Android & Wear OS APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: UniNexus-Chronos-APKs-${{ github.run_number }}
+          path: |
+            UniNexus/app/build/outputs/apk/debug/app-debug.apk
+            UniNexus/wear/build/outputs/apk/debug/wear-debug.apk
+          retention-days: 30
