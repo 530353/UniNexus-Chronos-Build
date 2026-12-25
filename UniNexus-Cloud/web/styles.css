@@ -494,3 +494,185 @@ mark {
   padding: 0 2px;
   border-radius: 3px;
 }
+
+/* Global Pure Icon-Only Floating AI Trigger & Slide-Over Drawer (v2.5) */
+.ai-global-fab {
+  position: fixed;
+  right: 22px;
+  bottom: 24px;
+  width: 54px;
+  height: 54px;
+  border-radius: 9999px;
+  border: none;
+  background: var(--primary);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 24px rgba(47, 93, 70, 0.36), 0 2px 6px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  z-index: 70;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.ai-global-fab:hover {
+  transform: scale(1.06);
+  background: var(--primary-hover);
+}
+.ai-global-fab:active { transform: scale(0.95); }
+@media (max-width: 900px) {
+  .ai-global-fab {
+    right: 16px;
+    bottom: 84px;
+    width: 52px;
+    height: 52px;
+  }
+}
+
+.ai-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 28, 24, 0.36);
+  backdrop-filter: blur(2px);
+  z-index: 85;
+  display: flex;
+  justify-content: flex-end;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.ai-drawer-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.ai-drawer-panel {
+  width: 420px;
+  max-width: 100vw;
+  height: 100%;
+  background: var(--bg);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.16);
+}
+.ai-drawer-backdrop.open .ai-drawer-panel {
+  transform: translateX(0);
+}
+@media (max-width: 720px) {
+  .ai-drawer-backdrop { align-items: flex-end; }
+  .ai-drawer-panel {
+    width: 100%;
+    height: 88vh;
+    border-left: none;
+    border-radius: 24px 24px 0 0;
+    transform: translateY(100%);
+  }
+  .ai-drawer-backdrop.open .ai-drawer-panel { transform: translateY(0); }
+}
+.ai-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.ai-drawer-stream {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ai-msg-user {
+  align-self: flex-end;
+  max-width: 82%;
+  background: var(--primary);
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 18px 18px 5px 18px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.ai-msg-bot {
+  align-self: flex-start;
+  max-width: 88%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 10px 14px;
+  border-radius: 18px 18px 18px 5px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.ai-action-chip {
+  margin-top: 6px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.ai-drawer-footer {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 10px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ai-quick-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.ai-quick-pill {
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ai-quick-pill:hover { background: var(--primary-soft); color: var(--primary); }
+.ai-composer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 5px 6px 5px 14px;
+}
+.ai-composer input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 13.5px;
+  color: var(--text);
+}
+.ai-send-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: none;
+  background: var(--primary);
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ai-send-btn:disabled { opacity: 0.5; cursor: default; }

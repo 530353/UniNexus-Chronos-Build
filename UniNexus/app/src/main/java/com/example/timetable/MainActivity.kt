@@ -46,8 +46,17 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.timetable.data.AppSettings
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.fillMaxHeight
+import com.example.timetable.ui.chronos.AiAssistantChatContent
+import com.example.timetable.ui.chronos.AiChatMessage
 import com.example.timetable.ui.chronos.AuditLogScreen
 import com.example.timetable.ui.chronos.ChronosColors
 import com.example.timetable.ui.chronos.MoreOverviewScreen
@@ -216,12 +225,36 @@ class MainActivity : ComponentActivity() {
                     onDispose { runCatching { client.removeListener(msgListener) } }
                 }
 
+                var showGlobalAiSheet by remember { mutableStateOf(false) }
+                val globalAiMessages = remember { mutableStateListOf<AiChatMessage>() }
+                val rootBackStack by navController.currentBackStackEntryAsState()
+                val rootCurrentRoute = rootBackStack?.destination?.route
+
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     containerColor = if (dark) MaterialTheme.colorScheme.background else ChronosColors.Paper,
+                    floatingActionButton = {
+                        if (!showGlobalAiSheet && rootCurrentRoute != Screen.AiAssistant.route) {
+                            val hasLocalPlusFab = rootCurrentRoute == Screen.Homework.route ||
+                                rootCurrentRoute == Screen.Grades.route
+                            FloatingActionButton(
+                                onClick = { showGlobalAiSheet = true },
+                                modifier = Modifier.padding(bottom = if (hasLocalPlusFab) 72.dp else 0.dp),
+                                shape = CircleShape,
+                                containerColor = ChronosColors.Sage,
+                                contentColor = androidx.compose.ui.graphics.Color.White,
+                                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.AutoAwesome,
+                                    contentDescription = "AI",
+                                    modifier = Modifier.size(25.dp)
+                                )
+                            }
+                        }
+                    },
                     bottomBar = {
-                        val backStack by navController.currentBackStackEntryAsState()
-                        val current = backStack?.destination?.route
+                        val current = rootCurrentRoute
                         val liftDp = settings.navBarLiftDp.coerceIn(0, 64)
                         androidx.compose.foundation.layout.Column(
                             modifier = Modifier
@@ -371,7 +404,7 @@ class MainActivity : ComponentActivity() {
                                 onOpenAudit = { navController.navigate(Screen.Audit.route) { launchSingleTop = true } },
                                 onOpenFocus = { navController.navigate(Screen.Focus.route) { launchSingleTop = true } },
                                 onOpenPackingList = { navController.navigate(Screen.PackingList.route) { launchSingleTop = true } },
-                                onOpenAiAssistant = { navController.navigate(Screen.AiAssistant.route) { launchSingleTop = true } },
+                                onOpenAiAssistant = { showGlobalAiSheet = true },
                                 onOpenSettings = { navController.navigate(Screen.Settings.route) { launchSingleTop = true } }
                             )
                         }
@@ -554,6 +587,29 @@ class MainActivity : ComponentActivity() {
                         composable(Screen.SelfStudy.route) {
                             val vm = remember { SelfStudyViewModel(app.container) }
                             SelfStudyScreen(viewModel = vm)
+                        }
+                    }
+                }
+
+                if (showGlobalAiSheet) {
+                    val aiSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+                    ModalBottomSheet(
+                        onDismissRequest = { showGlobalAiSheet = false },
+                        sheetState = aiSheetState,
+                        containerColor = ChronosColors.Paper,
+                        dragHandle = { androidx.compose.material3.BottomSheetDefaults.DragHandle() }
+                    ) {
+                        androidx.compose.foundation.layout.Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .fillMaxHeight(0.9f)
+                        ) {
+                            AiAssistantChatContent(
+                                container = app.container,
+                                messages = globalAiMessages,
+                                onClose = { showGlobalAiSheet = false },
+                                isSheet = true
+                            )
                         }
                     }
                 }

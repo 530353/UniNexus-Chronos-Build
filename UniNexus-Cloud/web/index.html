@@ -8,8 +8,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Chronos" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="stylesheet" href="./styles.css?v=2.4.0" />
-  <title>UniNexus × Chronos v2.4</title>
+  <link rel="stylesheet" href="./styles.css?v=2.5" />
+  <title>UniNexus × Chronos v2.5</title>
 </head>
 <body>
   <div id="toast" class="toast hidden"></div>
@@ -19,7 +19,7 @@
     <div class="auth-shell">
       <div class="brand-hero">
         <div>
-          <span class="badge">UniNexus × Chronos v2.4</span>
+          <span class="badge">UniNexus × Chronos v2.4.1</span>
           <h1>平鎮高中<br />智慧校園中樞</h1>
           <p>整合雙地點天氣、早晚智慧通勤與 4 站牌回家規劃、週課表、作業考試、校務出缺勤與 178 頁學生手冊全文檢索。</p>
           <div class="hero-highlights">
@@ -71,7 +71,7 @@
       <div class="sidebar-brand">
         <div class="brand-dot">C</div>
         <div>
-          <strong>Chronos v2.3</strong>
+          <strong>Chronos v2.4.1</strong>
           <span id="sidebarRoleLabel">個人電腦版</span>
         </div>
       </div>
@@ -99,8 +99,20 @@
     </main>
 
     <nav class="mobile-nav" id="mobileNavList"></nav>
+
+    <!-- Pure icon-only global floating AI button (NO text) -->
+    <button id="globalAiFab" class="ai-global-fab hidden" type="button" aria-label="AI" title="AI">
+      <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/>
+      </svg>
+    </button>
+
+    <!-- Global Slide-Over / Bottom-Sheet AI Drawer -->
+    <div id="globalAiDrawerBackdrop" class="ai-drawer-backdrop">
+      <div id="globalAiDrawerPanel" class="ai-drawer-panel"></div>
+    </div>
   </div>
 
-  <script src="./app.js?v=2.4.0"></script>
+  <script src="./app.js?v=2.5"></script>
 </body>
 </html>

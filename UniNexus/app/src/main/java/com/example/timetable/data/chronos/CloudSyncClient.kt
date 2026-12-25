@@ -334,15 +334,127 @@ object CloudSyncClient {
 
         runCatching {
             val now = System.currentTimeMillis()
+            val zone = ChronosJson.TAIPEI_ZONE
+            val todayIso = java.time.LocalDate.now(zone).toString()
+            val tomorrowIso = java.time.LocalDate.now(zone).plusDays(1).toString()
+            val fmtDate: (Long) -> String = { ms ->
+                java.time.Instant.ofEpochMilli(ms).atZone(zone).toLocalDate().toString()
+            }
+
             val localBlocks = db.timeBlockDao().getAllActive()
             val localOverrides = db.periodOverrideDao().getAllActive()
             val localRatings = db.lunchRatingDao().getAllActive()
             val localAttendance = db.attendanceRecordDao().getAllActive()
+            val localSubjects = db.subjectDao().getAll()
+            val subjectMap = localSubjects.associateBy { it.id }
+            val localTimetable = db.timetableDao().getAll()
+            val localHomeworks = db.homeworkDao().getAllWithDue()
+            val localExams = db.examDao().getAll()
+            val examMap = localExams.associateBy { it.id }
+            val localGrades = db.gradeDao().getAll()
+            val localPacking = db.packingItemDao().getByDate(todayIso) + db.packingItemDao().getByDate(tomorrowIso)
 
             val pushBody = JSONObject().apply {
                 put("since", lastSyncAt)
                 put("updated_at", now)
                 put("includePeriod8", includePeriod8)
+                put("subjects", JSONArray().apply {
+                    localSubjects.forEach { s ->
+                        put(JSONObject().apply {
+                            put("id", s.remoteUuid ?: "sub_${s.id}")
+                            put("name", s.name)
+                            put("credits", s.credits ?: JSONObject.NULL)
+                            put("category", s.category.name)
+                            put("teacher", s.teacher ?: "")
+                            put("color", s.color)
+                            put("classroom", s.classroom ?: "")
+                            put("updated_at", s.updatedAt.takeIf { it > 0L } ?: now)
+                        })
+                    }
+                })
+                put("timetable_entries", JSONArray().apply {
+                    localTimetable.forEach { t ->
+                        val sub = subjectMap[t.subjectId]
+                        put(JSONObject().apply {
+                            put("id", "tt_${t.dayOfWeek}_${t.period}")
+                            put("dayOfWeek", t.dayOfWeek)
+                            put("period", t.period)
+                            put("subjectId", sub?.remoteUuid ?: "sub_${t.subjectId}")
+                            put("subjectName", sub?.name ?: "")
+                            put("teacher", sub?.teacher ?: "")
+                            put("classroom", sub?.classroom ?: "")
+                            put("isTutoring", t.isTutoring)
+                            put("isCalendarDriven", t.isCalendarDriven)
+                            put("updated_at", now)
+                        })
+                    }
+                })
+                put("homeworks", JSONArray().apply {
+                    localHomeworks.forEach { h ->
+                        val sub = subjectMap[h.subjectId]
+                        put(JSONObject().apply {
+                            put("id", h.remoteUuid ?: "hw_${h.id}")
+                            put("title", h.title)
+                            put("subjectName", sub?.name ?: "")
+                            put("type", h.type.name)
+                            put("estimatedMinutes", h.estimatedMinutes ?: JSONObject.NULL)
+                            put("dueDate", fmtDate(h.dueAt))
+                            put("dueAt", h.dueAt)
+                            put("isDone", h.isDone)
+                            put("updated_at", h.updatedAt.takeIf { it > 0L } ?: h.createdAt)
+                        })
+                    }
+                })
+                put("exams", JSONArray().apply {
+                    localExams.forEach { e ->
+                        val sub = subjectMap[e.subjectId]
+                        put(JSONObject().apply {
+                            put("id", e.remoteUuid ?: "exam_${e.id}")
+                            put("title", e.title)
+                            put("subjectName", sub?.name ?: "")
+                            put("type", e.type.name)
+                            put("scope", e.scope ?: "")
+                            put("date", fmtDate(e.examAt))
+                            put("examAt", e.examAt)
+                            put("score", e.score ?: JSONObject.NULL)
+                            put("fullScore", e.fullScore ?: 100)
+                            put("isDone", e.isDone)
+                            put("updated_at", e.updatedAt.takeIf { it > 0L } ?: e.createdAt)
+                        })
+                    }
+                })
+                put("grades", JSONArray().apply {
+                    localGrades.forEach { g ->
+                        val ex = examMap[g.examId]
+                        val sub = ex?.let { subjectMap[it.subjectId] }
+                        put(JSONObject().apply {
+                            put("id", g.remoteUuid ?: "grade_${g.id}")
+                            put("examId", ex?.remoteUuid ?: "exam_${g.examId}")
+                            put("examName", ex?.title ?: "")
+                            put("subjectName", sub?.name ?: "")
+                            put("score", g.score)
+                            put("fullScore", g.fullScore)
+                            put("rank", g.rank ?: JSONObject.NULL)
+                            put("classAvg", g.classAvg ?: JSONObject.NULL)
+                            put("note", g.note ?: "")
+                            put("updated_at", g.updatedAt.takeIf { it > 0L } ?: g.createdAt)
+                        })
+                    }
+                })
+                put("packing_items", JSONArray().apply {
+                    localPacking.forEach { p ->
+                        put(JSONObject().apply {
+                            put("id", p.id)
+                            put("date", p.date)
+                            put("itemKey", p.itemKey)
+                            put("label", p.label)
+                            put("category", p.category)
+                            put("reason", p.reason)
+                            put("isChecked", p.isChecked)
+                            put("updated_at", p.updatedAt.takeIf { it > 0L } ?: p.createdAt)
+                        })
+                    }
+                })
                 put("time_blocks", JSONArray().apply {
                     localBlocks.forEach { put(ChronosJson.timeBlockToJson(it)) }
                 })
@@ -454,7 +566,9 @@ object CloudSyncClient {
             }
             val remoteP8 = if (pullObj.has("includePeriod8")) pullObj.optBoolean("includePeriod8") else null
 
-            val totalPushed = localBlocks.size + localOverrides.size + localRatings.size + localAttendance.size
+            val totalPushed = localBlocks.size + localOverrides.size + localRatings.size +
+                localAttendance.size + localSubjects.size + localTimetable.size +
+                localHomeworks.size + localExams.size + localGrades.size + localPacking.size
             SyncResult(
                 ok = true,
                 message = "同步完成（上傳 $totalPushed 筆、合併 $pulled 筆）",

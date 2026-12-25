@@ -344,9 +344,15 @@ function formatLeaveTypeLabel(r) {
 }
 
 function getAttendanceSummary() {
+  // 依據教育部《高級中等學校學生學習評量辦法》第25、26條：
+  // - 第25條：單科「曠課 + 事假」達該科全學期總節數 1/3，該科成績以 0 分計（病假、公假、喪假不計入第25條）。
+  // - 第26條：除公假外，全學期缺課達總修習節數 1/2（每週35節×18週=630節，門檻315節），或曠課累積達 42 節，啟動適性輔導。
+  const SEMESTER_TOTAL_PERIODS = 630;
+  const TRUANCY_LIMIT = 42;
   const records = state.data.attendance_records || [];
   let officialLeaveCount = 0;
-  let countedLeaveCount = 0;
+  let countedLeaveCount = 0; // 第26條：除公假、遲到外之全學期缺課節數
+  let art25Count = 0; // 第25條：僅計「曠課 + 事假」
   const breakdown = { 公假: 0, 病假: 0, 事假: 0, 喪假: 0, 曠課: 0, 遲到: 0, 其他: 0 };
   for (const r of records) {
     const label = formatLeaveTypeLabel(r);
@@ -354,15 +360,34 @@ function getAttendanceSummary() {
       officialLeaveCount++;
       breakdown["公假"]++;
     } else {
-      countedLeaveCount++;
       if (Object.prototype.hasOwnProperty.call(breakdown, label)) breakdown[label]++;
       else breakdown["其他"]++;
+      if (label !== "遲到") {
+        countedLeaveCount++;
+      }
+      if (label === "事假" || label === "曠課") {
+        art25Count++;
+      }
     }
   }
-  const pct = Math.min(100, Math.round((countedLeaveCount / 18) * 100));
-  const status = pct >= 28 ? "紅燈警告" : pct >= 20 ? "黃燈提醒" : "安全範圍";
-  const pillCls = pct >= 28 ? "warn" : pct >= 20 ? "amber" : "";
-  return { officialLeaveCount, countedLeaveCount, pct, status, pillCls, breakdown };
+  const truancyCount = breakdown["曠課"];
+  const pct = Math.min(100, Number(((countedLeaveCount / SEMESTER_TOTAL_PERIODS) * 100).toFixed(1)));
+  const isRed = pct >= 50 || truancyCount >= 36;
+  const isAmber = !isRed && (pct >= 35 || truancyCount >= 28);
+  const status = isRed ? "紅燈警告" : isAmber ? "黃燈提醒" : "安全範圍";
+  const pillCls = isRed ? "warn" : isAmber ? "amber" : "";
+  return {
+    officialLeaveCount,
+    countedLeaveCount,
+    art25Count,
+    truancyCount,
+    semesterTotalPeriods: SEMESTER_TOTAL_PERIODS,
+    truancyLimit: TRUANCY_LIMIT,
+    pct,
+    status,
+    pillCls,
+    breakdown,
+  };
 }
 
 function getTodayLunchRating() {
@@ -677,13 +702,13 @@ function renderGradesView() {
   return `
     <div class="card" style="margin-bottom:16px;">
       <div class="card-header">
-        <h3 class="card-title">3 合 1 學業與缺曠扣考預警</h3>
+        <h3 class="card-title">高中法定缺曠預警（學習評量辦法第 25、26 條）</h3>
         <span class="pill ${att.pillCls}">${att.status}</span>
       </div>
       <div class="grid-3">
-        <div class="weather-tile"><div class="loc">缺曠計入節數</div><div class="temp">${att.countedLeaveCount}</div><div class="muted small">一般請假累計（扣考門檻 1/3）</div></div>
-        <div class="weather-tile"><div class="loc">公假抽離（已排除）</div><div class="temp" style="color:var(--primary);">${att.officialLeaveCount}</div><div class="muted small">嚴格不計入扣考計算</div></div>
-        <div class="weather-tile"><div class="loc">預警燈號比例</div><div class="temp">${att.pct}%</div><div class="muted small">≥20% 黃燈 · ≥28% 紅燈</div></div>
+        <div class="weather-tile"><div class="loc">單科 1/3 計入（第 25 條）</div><div class="temp">${att.art25Count} 節</div><div class="muted small">僅計「曠課 ${att.truancyCount}＋事假 ${att.breakdown["事假"]}」（病假/喪假/公假不計入）</div></div>
+        <div class="weather-tile"><div class="loc">全學期缺課比例（第 26 條）</div><div class="temp">${att.pct}%</div><div class="muted small">${att.countedLeaveCount} / ${att.semesterTotalPeriods} 節（達 50% 或曠課 42 節啟動輔導）</div></div>
+        <div class="weather-tile"><div class="loc">公假抽離（已排除）</div><div class="temp" style="color:var(--primary);">${att.officialLeaveCount} 節</div><div class="muted small">依法嚴格排除不計入</div></div>
       </div>
     </div>
 
@@ -1461,6 +1486,200 @@ function initAuth() {
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
+  initGlobalAiDrawer();
+}
+
+// ==================== GLOBAL PURE ICON-ONLY ✦ FLOATING AI DRAWER (v2.5) ====================
+let globalAiOpen = false;
+let globalAiSettingsOpen = false;
+
+function renderGlobalAiDrawer() {
+  const fab = document.getElementById("globalAiFab");
+  const backdrop = document.getElementById("globalAiDrawerBackdrop");
+  const panel = document.getElementById("globalAiDrawerPanel");
+  if (!fab || !backdrop || !panel) return;
+
+  const showFab = Boolean(state.role && state.role !== "parent_readonly" && !globalAiOpen);
+  fab.classList.toggle("hidden", !showFab);
+  backdrop.classList.toggle("open", globalAiOpen);
+  if (!globalAiOpen) return;
+
+  const quickPrompts = [
+    "幫我檢查今天課表、未完成作業跟有沒有快扣考的科目",
+    "整理今天書包攜帶清單",
+    "查詢放學公車往營房前即時動態",
+  ];
+
+  const msgsHtml = (state.aiMessages || []).length === 0
+    ? `<div class="ai-msg-bot">嗨！我是 Chronos AI。我已同步你的課表、作業、書包清單、公車動態與教育部 §25／§26 缺曠規則，直接輸入需求或點下方快捷指令即可開始。</div>`
+    : state.aiMessages.map((m) => {
+        if (m.role === "user") {
+          return `<div class="ai-msg-user">${esc(m.content)}</div>`;
+        }
+        const acts = Array.isArray(m.actions) && m.actions.length
+          ? m.actions.map((a) => `<div class="ai-action-chip">${a.ok ? "✅" : "⚠️"} ${esc(a.summary || a.op || "")}</div>`).join("")
+          : "";
+        return `<div class="ai-msg-bot"><div>${esc(m.content)}</div>${acts}</div>`;
+      }).join("");
+
+  panel.innerHTML = `
+    <div class="ai-drawer-header">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+        <div style="width:34px;height:34px;border-radius:999px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;">✦</div>
+        <div style="min-width:0;">
+          <div style="font-size:14px;font-weight:700;color:var(--text);">Chronos AI</div>
+          <div class="muted small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(state.aiConfig.model || "openai/gpt-6-luna")}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+        <button id="drawerAiPermBtn" type="button" class="pill ${state.aiConfig.fullControl ? "" : "neutral"}" style="border:none;cursor:pointer;">
+          ${state.aiConfig.fullControl ? "🔥 全權限" : "👀 唯讀"}
+        </button>
+        <button id="drawerAiGearBtn" type="button" class="btn secondary sm" title="設定">⚙</button>
+        <button id="drawerAiCloseBtn" type="button" class="btn secondary sm" title="關閉">✕</button>
+      </div>
+    </div>
+    ${globalAiSettingsOpen ? `
+      <div style="padding:12px 16px;background:var(--surface-soft);border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong class="small">BYOK 連線設定（僅存於本機）</strong>
+          <button id="drawerAiClearBtn" type="button" class="btn danger sm">清除對話</button>
+        </div>
+        <input id="drawerAiBaseUrl" class="input" style="padding:7px 10px;font-size:12px;" value="${esc(state.aiConfig.baseUrl || "")}" placeholder="Base URL（例如 https://ai.nmking.io/hxoym/api）" />
+        <input id="drawerAiModel" class="input" style="padding:7px 10px;font-size:12px;" value="${esc(state.aiConfig.model || "openai/gpt-6-luna")}" placeholder="模型名稱" />
+        <div style="display:flex;gap:6px;">
+          <input id="drawerAiKey" type="password" class="input" style="padding:7px 10px;font-size:12px;flex:1;" value="${esc(state.aiConfig.apiKey || "")}" placeholder="API Key" />
+          <button id="drawerAiSaveCfgBtn" type="button" class="btn sm">儲存</button>
+        </div>
+      </div>
+    ` : ""}
+    <div id="drawerAiStream" class="ai-drawer-stream">
+      ${msgsHtml}
+      ${state.aiLoading ? `<div class="ai-msg-bot muted">思考與同步系統資料中...</div>` : ""}
+    </div>
+    <div class="ai-drawer-footer">
+      <div class="ai-quick-row">
+        ${quickPrompts.map((p) => `<button type="button" class="ai-quick-pill" data-drawer-quick="${esc(p)}">${esc(p)}</button>`).join("")}
+      </div>
+      <form id="drawerAiForm" class="ai-composer">
+        <input id="drawerAiInput" type="text" placeholder="輸入指令..." autocomplete="off" ${state.aiLoading ? "disabled" : ""} />
+        <button type="submit" class="ai-send-btn" ${state.aiLoading ? "disabled" : ""} aria-label="送出">➤</button>
+      </form>
+    </div>
+  `;
+
+  const stream = document.getElementById("drawerAiStream");
+  if (stream) stream.scrollTop = stream.scrollHeight;
+
+  document.getElementById("drawerAiCloseBtn")?.addEventListener("click", () => {
+    globalAiOpen = false;
+    renderGlobalAiDrawer();
+  });
+  document.getElementById("drawerAiPermBtn")?.addEventListener("click", () => {
+    state.aiConfig.fullControl = !state.aiConfig.fullControl;
+    saveLocal();
+    renderGlobalAiDrawer();
+  });
+  document.getElementById("drawerAiGearBtn")?.addEventListener("click", () => {
+    globalAiSettingsOpen = !globalAiSettingsOpen;
+    renderGlobalAiDrawer();
+  });
+  document.getElementById("drawerAiClearBtn")?.addEventListener("click", () => {
+    state.aiMessages = [];
+    renderGlobalAiDrawer();
+  });
+  document.getElementById("drawerAiSaveCfgBtn")?.addEventListener("click", () => {
+    state.aiConfig.baseUrl = document.getElementById("drawerAiBaseUrl").value.trim();
+    state.aiConfig.model = document.getElementById("drawerAiModel").value.trim() || "openai/gpt-6-luna";
+    state.aiConfig.apiKey = document.getElementById("drawerAiKey").value.trim();
+    saveLocal();
+    globalAiSettingsOpen = false;
+    renderGlobalAiDrawer();
+    showToast("已儲存 AI 連線設定");
+  });
+  panel.querySelectorAll("[data-drawer-quick]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      const inp = document.getElementById("drawerAiInput");
+      if (inp) {
+        inp.value = btn.dataset.drawerQuick;
+        document.getElementById("drawerAiForm")?.requestSubmit();
+      }
+    })
+  );
+  document.getElementById("drawerAiForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const inp = document.getElementById("drawerAiInput");
+    const msg = (inp?.value || "").trim();
+    if (!msg || state.aiLoading) return;
+    if (!state.syncToken) {
+      showToast("請先以個人模式（SYNC_TOKEN）登入");
+      return;
+    }
+    state.aiMessages.push({ role: "user", content: msg });
+    state.aiLoading = true;
+    renderGlobalAiDrawer();
+    try {
+      const resp = await fetch(`${cleanUrl(state.workerUrl)}/api/ai/agent`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${state.syncToken}`,
+        },
+        body: JSON.stringify({
+          message: msg,
+          history: state.aiMessages.slice(-8).map((m) => ({ role: m.role, content: m.content })),
+          fullControl: state.aiConfig.fullControl,
+          aiConfig: {
+            apiKey: state.aiConfig.apiKey,
+            baseUrl: state.aiConfig.baseUrl,
+            model: state.aiConfig.model,
+            apiMode: state.aiConfig.apiMode || "auto",
+          },
+        }),
+      });
+      const json = await resp.json().catch(() => ({}));
+      if (!resp.ok || json.ok === false) throw new Error(json.message || `HTTP ${resp.status}`);
+      state.aiMessages.push({
+        role: "assistant",
+        content: json.reply || "已完成操作。",
+        actions: json.executedActions || [],
+        apiUsed: json.apiUsed,
+      });
+      if (Array.isArray(json.executedActions) && json.executedActions.some((a) => a.ok)) {
+        await syncWithCloud(false);
+        render();
+        showToast(`AI 已執行 ${json.executedActions.filter((a) => a.ok).length} 項操作`);
+      }
+    } catch (err) {
+      state.aiMessages.push({ role: "assistant", content: `❌ 執行失敗：${err.message}` });
+    } finally {
+      state.aiLoading = false;
+      renderGlobalAiDrawer();
+    }
+  });
+}
+
+function initGlobalAiDrawer() {
+  const fab = document.getElementById("globalAiFab");
+  const backdrop = document.getElementById("globalAiDrawerBackdrop");
+  fab?.addEventListener("click", () => {
+    globalAiOpen = true;
+    renderGlobalAiDrawer();
+    setTimeout(() => document.getElementById("drawerAiInput")?.focus(), 200);
+  });
+  backdrop?.addEventListener("click", (e) => {
+    if (e.target === backdrop) {
+      globalAiOpen = false;
+      renderGlobalAiDrawer();
+    }
+  });
+  // Hook render() so FAB visibility tracks login/logout automatically
+  const origRender = render;
+  render = function wrappedRender() {
+    origRender();
+    renderGlobalAiDrawer();
+  };
+  renderGlobalAiDrawer();
 }
 
 initAuth();

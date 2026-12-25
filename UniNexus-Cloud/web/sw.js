@@ -1,9 +1,9 @@
-const CACHE_NAME = "chronos-pwa-v2.4.0";
+const CACHE_NAME = "chronos-pwa-v2.5";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=2.4.0",
-  "./app.js?v=2.4.0",
+  "./styles.css?v=2.5",
+  "./app.js?v=2.5",
   "./manifest.webmanifest",
   "./data/school_business.json",
   "./data/school_teachers.json",
