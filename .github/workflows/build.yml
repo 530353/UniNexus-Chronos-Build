@@ -55,6 +55,12 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Cache persistent Android debug keystore
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: uninexus-chronos-debug-keystore-v1
+
       - name: Run unit tests and assemble APKs
         working-directory: UniNexus
         run: gradle :app:testDebugUnitTest :wear:testDebugUnitTest :app:assembleDebug :wear:assembleDebug --no-daemon

@@ -13,14 +13,27 @@ android {
         applicationId = "com.example.timetable"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.1.1-preview"
+        versionCode = 4
+        versionName = "2.5.0"
         testInstrumentationRunner = "com.example.timetable.NativeSafetyRunner"
+    }
+
+    signingConfigs {
+        getByName("debug") {
+            val ciKeystore = file("../ci-debug.keystore")
+            if (ciKeystore.exists()) {
+                storeFile = ciKeystore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
     }
 
     buildTypes {
         debug {
             applicationIdSuffix = ".chronos"
+            signingConfig = signingConfigs.getByName("debug")
         }
         release {
             isMinifyEnabled = false
